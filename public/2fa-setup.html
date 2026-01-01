@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إعداد المصادقة الثنائية (2FA)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .qr-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .qr-code {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            display: inline-block;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .qr-code img {
+            max-width: 250px;
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+
+        .instructions {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-right: 4px solid #667eea;
+        }
+
+        .instructions h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .instructions ol {
+            padding-right: 20px;
+            color: #555;
+            line-height: 1.8;
+        }
+
+        .instructions li {
+            margin-bottom: 10px;
+        }
+
+        .backup-codes {
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .backup-codes h3 {
+            color: #856404;
+            margin-bottom: 15px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .backup-codes h3::before {
+            content: "⚠️";
+            font-size: 24px;
+        }
+
+        .codes-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .code-item {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            border: 1px solid #ffc107;
+            font-size: 14px;
+        }
+
+        .verify-section {
+            margin-bottom: 30px;
+        }
+
+        .verify-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            text-align: center;
+            letter-spacing: 5px;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 500;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .codes-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 إعداد المصادقة الثنائية</h1>
+        <p class="subtitle">قم بمسح رمز QR باستخدام تطبيق المصادقة الخاص بك</p>
+
+        <div id="message" class="message"></div>
+
+        <div id="qrSection" class="qr-section">
+            <div class="qr-code">
+                <img id="qrCodeImage" src="" alt="QR Code">
+            </div>
+
+            <div class="instructions">
+                <h3>خطوات الإعداد:</h3>
+                <ol>
+                    <li>قم بتحميل تطبيق المصادقة مثل Google Authenticator أو Microsoft Authenticator</li>
+                    <li>افتح التطبيق واضغط على إضافة حساب جديد</li>
+                    <li>قم بمسح رمز QR أعلاه</li>
+                    <li>أدخل الكود المكون من 6 أرقام الذي يظهر في التطبيق</li>
+                </ol>
+            </div>
+
+            <div class="backup-codes">
+                <h3>احفظ رموز النسخ الاحتياطي</h3>
+                <p style="color: #856404; margin-bottom: 15px; font-size: 14px;">
+                    احفظ هذه الرموز في مكان آمن. يمكنك استخدامها للدخول إلى حسابك في حالة فقدان هاتفك.
+                </p>
+                <div id="backupCodes" class="codes-grid"></div>
+                <button onclick="copyBackupCodes()" class="btn btn-secondary" style="margin-top: 10px;">
+                    📋 نسخ جميع الرموز
+                </button>
+            </div>
+
+            <div class="verify-section">
+                <h3>أدخل الكود للتفعيل</h3>
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="verificationCode" 
+                        placeholder="000000" 
+                        maxlength="6"
+                        pattern="[0-9]{6}"
+                        autocomplete="off"
+                    >
+                </div>
+                <button onclick="enable2FA()" class="btn btn-primary" id="enableBtn">
+                    ✅ تفعيل المصادقة الثنائية
+                </button>
+                <button onclick="skip2FA()" class="btn btn-secondary" id="skipBtn">
+                    ⏭️ تخطي (يمكنك التفعيل لاحقاً)
+                </button>
+            </div>
+        </div>
+
+        <div id="successSection" class="hidden">
+            <div style="text-align: center; padding: 40px;">
+                <div style="font-size: 80px; margin-bottom: 20px;">✅</div>
+                <h2 style="color: #28a745; margin-bottom: 10px;">تم التفعيل بنجاح!</h2>
+                <p style="color: #666; margin-bottom: 30px;">تم تفعيل المصادقة الثنائية لحسابك بنجاح</p>
+                <button onclick="window.location.href='/'" class="btn btn-primary">
+                    العودة للصفحة الرئيسية
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get data from localStorage, URL parameters, or direct data
+        let qrData = null;
+        let backupCodes = [];
+
+        // Try to get from localStorage first (saved from API response)
+        const storedData = localStorage.getItem('2faSetupData');
+        if (storedData) {
+            try {
+                const data = JSON.parse(storedData);
+                qrData = data.qrCode || data.data?.qrCode;
+                backupCodes = data.backupCodes || data.data?.backupCodes || [];
+            } catch (e) {
+                console.error('Error parsing stored data:', e);
+            }
+        }
+
+        // If not in localStorage, try URL parameters
+        if (!qrData) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const qrParam = urlParams.get('qr');
+            const codesParam = urlParams.get('codes');
+            
+            if (qrParam) {
+                qrData = decodeURIComponent(qrParam);
+            }
+            if (codesParam) {
+                backupCodes = codesParam.split(',');
+            }
+        }
+
+        // If still no data, check if data was passed directly in the page
+        // This allows the page to be loaded with data from API response
+        if (!qrData && window.twoFactorData) {
+            qrData = window.twoFactorData.qrCode;
+            backupCodes = window.twoFactorData.backupCodes || [];
+        }
+
+        // Display QR code
+        if (qrData) {
+            document.getElementById('qrCodeImage').src = qrData;
+        } else {
+            // If no QR code, show error
+            showMessage('لم يتم العثور على بيانات QR code. يرجى إعادة المحاولة.', 'error');
+        }
+
+        // Display backup codes
+        if (backupCodes.length > 0) {
+            const codesContainer = document.getElementById('backupCodes');
+            backupCodes.forEach(code => {
+                const codeDiv = document.createElement('div');
+                codeDiv.className = 'code-item';
+                codeDiv.textContent = code;
+                codesContainer.appendChild(codeDiv);
+            });
+        }
+
+        // Auto-format verification code input
+        document.getElementById('verificationCode').addEventListener('input', function(e) {
+            // Only allow numbers
+            this.value = this.value.replace(/[^0-9]/g, '');
+            
+            // Limit to 6 digits
+            if (this.value.length > 6) {
+                this.value = this.value.slice(0, 6);
+            }
+        });
+
+        // Enable Enter key to submit
+        document.getElementById('verificationCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                enable2FA();
+            }
+        });
+
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            setTimeout(() => {
+                messageDiv.className = 'message';
+            }, 5000);
+        }
+
+        async function enable2FA() {
+            const code = document.getElementById('verificationCode').value.trim();
+            
+            if (!code || code.length !== 6) {
+                showMessage('يرجى إدخال كود مكون من 6 أرقام', 'error');
+                return;
+            }
+
+            const enableBtn = document.getElementById('enableBtn');
+            enableBtn.disabled = true;
+            enableBtn.innerHTML = '<span class="loading"></span>جاري التفعيل...';
+
+            try {
+                // Get access token from localStorage or cookie
+                const token = getAccessToken();
+                
+                const response = await fetch('/api/v1/users/enable-2fa', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ code: code })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Clear stored data
+                    localStorage.removeItem('2faSetupData');
+                    
+                    // Hide QR section and show success
+                    document.getElementById('qrSection').classList.add('hidden');
+                    document.getElementById('successSection').classList.remove('hidden');
+                } else {
+                    showMessage(data.message || 'حدث خطأ أثناء التفعيل', 'error');
+                    enableBtn.disabled = false;
+                    enableBtn.innerHTML = '✅ تفعيل المصادقة الثنائية';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showMessage('حدث خطأ في الاتصال. يرجى المحاولة مرة أخرى.', 'error');
+                enableBtn.disabled = false;
+                enableBtn.innerHTML = '✅ تفعيل المصادقة الثنائية';
+            }
+        }
+
+        function skip2FA() {
+            if (confirm('هل أنت متأكد من تخطي تفعيل المصادقة الثنائية؟ يمكنك تفعيلها لاحقاً من إعدادات الحساب.')) {
+                localStorage.removeItem('2faSetupData');
+                window.location.href = '/';
+            }
+        }
+
+        function copyBackupCodes() {
+            const codes = backupCodes.join('\n');
+            navigator.clipboard.writeText(codes).then(() => {
+                showMessage('تم نسخ رموز النسخ الاحتياطي بنجاح!', 'success');
+            }).catch(() => {
+                showMessage('فشل نسخ الرموز. يرجى نسخها يدوياً.', 'error');
+            });
+        }
+
+        function getAccessToken() {
+            // Try to get from localStorage
+            let token = localStorage.getItem('accessToken');
+            
+            // If not in localStorage, try to get from cookies
+            if (!token) {
+                const cookies = document.cookie.split(';');
+                for (let cookie of cookies) {
+                    const [name, value] = cookie.trim().split('=');
+                    if (name === 'accessToken') {
+                        token = value;
+                        break;
+                    }
+                }
+            }
+            
+            return token;
+        }
+    </script>
+</body>
+</html>
+
